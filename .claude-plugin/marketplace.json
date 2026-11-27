@@ -1,0 +1,19 @@
+{
+  "name": "effective-modern-java",
+  "owner": { "name": "Aditya Parikh", "url": "https://github.com/adityamparikh" },
+  "metadata": {
+    "description": "Version-calibrated Java skill: Effective Java mapped onto Java 17/21/25, feature gates by your project's release",
+    "version": "1.1.0"
+  },
+  "plugins": [
+    {
+      "name": "effective-modern-java",
+      "source": "./",
+      "description": "Write, refactor and review Java that compiles on your project's JDK, with Effective Java applied to modern Java",
+      "license": "Apache-2.0",
+      "homepage": "https://github.com/adityamparikh/effective-modern-java",
+      "repository": "https://github.com/adityamparikh/effective-modern-java",
+      "keywords": ["java", "effective-java", "records", "sealed-types", "virtual-threads", "code-review"]
+    }
+  ]
+}

@@ -18,6 +18,7 @@ references/
 └── effective-java.md         # all 90 Effective Java (3rd ed.) items: Applies / Refined / Superseded + modern note,
                               #   plus worked before/after examples for the items modern Java changes most
 evals/                        # 5 benchmark cases (claude plugin eval format) with graders
+.claude-plugin/marketplace.json  # lets Claude Code install it with /plugin
 ```
 
 The agent loads `SKILL.md` when it writes or reviews Java. It pulls a reference only when it uses a newer feature, upgrades code, or needs the reasoning behind a rule.
@@ -31,19 +32,68 @@ The agent loads `SKILL.md` when it writes or reviews Java. It pulls a reference 
 
 ## Install
 
-Personal (all projects):
+The skill follows the open [Agent Skills](https://agentskills.io/specification) format: a folder with `SKILL.md` at its root. Every major coding agent reads that format natively, but they look in different folders.
+
+### One command, any agent (recommended)
+
+[`npx skills`](https://github.com/vercel-labs/skills) (Node 22.20+) detects the agents you have installed. It puts one copy in `.agents/skills/` and links it into each agent's folder:
 
 ```bash
-git clone https://github.com/adityamparikh/effective-modern-java ~/.claude/skills/effective-modern-java
+npx skills add adityamparikh/effective-modern-java -g          # for your user, all projects
 ```
-
-Per project:
 
 ```bash
-git clone https://github.com/adityamparikh/effective-modern-java .claude/skills/effective-modern-java
+npx skills add adityamparikh/effective-modern-java             # this project only (writes skills-lock.json)
 ```
 
-Other agents that read `SKILL.md`-format skills can use the same directory.
+Use `-a claude-code -a codex -a cursor …` to choose agents, `--copy` where symlinks don't work, and `npx skills update` to pull new versions.
+
+### Manual install with git
+
+Most agents read the shared `~/.agents/skills/` folder: Codex, GitHub Copilot (CLI and cloud agent), Cursor, Gemini CLI, Junie, OpenCode, Goose, Amp, Cline, Roo Code and Devin Desktop (formerly Windsurf).
+
+```bash
+git clone https://github.com/adityamparikh/effective-modern-java ~/.agents/skills/effective-modern-java
+```
+
+Claude Code and Kiro don't read `~/.agents/skills/`, so link the same copy into their folders:
+
+```bash
+mkdir -p ~/.claude/skills && ln -s ~/.agents/skills/effective-modern-java ~/.claude/skills/effective-modern-java
+```
+
+```bash
+mkdir -p ~/.kiro/skills && ln -s ~/.agents/skills/effective-modern-java ~/.kiro/skills/effective-modern-java
+```
+
+For a single project, clone into the project's `.agents/skills/` folder, or `.claude/skills/` for Claude Code, instead of the home-directory folders. Update with `git -C ~/.agents/skills/effective-modern-java pull`.
+
+| Agent | User folder | Project folder |
+|---|---|---|
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` |
+| Codex | `~/.agents/skills/` | `.agents/skills/` |
+| GitHub Copilot (CLI, cloud agent) | `~/.copilot/skills/` or `~/.agents/skills/` | `.github/skills/`, `.agents/skills/` or `.claude/skills/` |
+| Copilot in VS Code | `~/.copilot/skills/` | `.github/skills/` |
+| Cursor | `~/.cursor/skills/` or `~/.agents/skills/` | `.cursor/skills/` or `.agents/skills/` |
+| Gemini CLI | `~/.gemini/skills/` or `~/.agents/skills/` | `.gemini/skills/` or `.agents/skills/` |
+| JetBrains Junie | `~/.junie/skills/` or `~/.agents/skills/` | `.junie/skills/` or `.agents/skills/` |
+| Kiro | `~/.kiro/skills/` | `.kiro/skills/` |
+
+The folder must be named `effective-modern-java`. Several agents (VS Code Copilot, Cursor, Kiro, Cline, Roo Code) require the folder name to match the skill's `name`.
+
+### Claude Code plugin
+
+```text
+/plugin marketplace add adityamparikh/effective-modern-java
+/plugin install effective-modern-java@effective-modern-java
+```
+
+Installed as a plugin, the skill is namespaced: `/effective-modern-java:effective-modern-java`.
+
+### Not supported yet
+
+- `gh skill install` doesn't find a `SKILL.md` at the repo root ([cli/cli#13552](https://github.com/cli/cli/issues/13552)). Clone first, then run `gh skill install ./effective-modern-java --from-local`.
+- Kiro's "import from URL" expects a skill subfolder; use the manual install above.
 
 ## Evals
 
