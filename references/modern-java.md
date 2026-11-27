@@ -1,13 +1,13 @@
 # Modern Java, 17 → 25: what to use, from which release, and how
 
-Status verified against the OpenJDK project pages (`openjdk.org/projects/jdk/N/`) and JEP pages, November 2026. **Latest LTS: Java 25** (GA 2025-09-16). JDK 26 (2026-03) and 27 (2026-09) are non-LTS and finalized **no new language features**. 27 changed runtime defaults instead: G1 everywhere (JEP 523) and compact object headers on (JEP 534). next planned LTS is Java 29 (Sept 2027, per Oracle's roadmap, subject to change).
+Status verified against the OpenJDK project pages (`openjdk.org/projects/jdk/N/`) and JEP pages, November 2026. **Latest LTS: Java 25** (GA 2025-09-16). JDK 26 (2026-03) and 27 (2026-09) are non-LTS and finalized **no new language features**. 27 changed runtime defaults instead: G1 everywhere (JEP 523) and compact object headers on (JEP 534). The next planned LTS is Java 29 (Sept 2027, per Oracle's roadmap, subject to change).
 
 Rule of thumb: use a feature only if it's **final** in the project's `--release`. Preview features need `--enable-preview` at compile *and* run time, and their APIs change between releases (structured concurrency changed shape in 21, 25, 27) — not for production baselines.
 
 ## Contents
 
-- [Release gate table](#gates)
-- [Java 17 baseline features](#j17)
+- [Release gates (pointer + JEP index)](#gates)
+- [Java 17 baseline: the traps](#j17)
 - [Java 9–16 APIs already in a 17 baseline](#j9)
 - [Java 18–21](#j21)
 - [Java 22–25](#j25)
@@ -16,134 +16,30 @@ Rule of thumb: use a feature only if it's **final** in the project's `--release`
 - [Upgrading code: a safe order of operations](#upgrade)
 
 <a id="gates"></a>
-## Release gate table
+## Release gates
 
-| Feature | JEP | Final in | Typical use |
-|---|---|---|---|
-| `var` local variables | 286 | 10 | Obvious-type locals |
-| Switch expressions (`->`, `yield`) | 361 | 14 | Multi-way value selection |
-| Text blocks | 378 | 15 | Multi-line SQL/JSON/HTML literals |
-| Pattern matching for `instanceof` | 394 | 16 | Test-and-bind instead of cast |
-| Records | 395 | 16 | Immutable data carriers |
-| `Stream.toList()` | — | 16 | Unmodifiable stream result |
-| Sealed classes/interfaces | 409 | 17 | Closed hierarchies |
-| UTF-8 by default | 400 | 18 | Default charset everywhere |
-| `{@snippet}` in Javadoc | 413 | 18 | Code samples in docs |
-| Record patterns | 440 | 21 | Deconstruct records in `instanceof`/`switch` |
-| Pattern matching for `switch` | 441 | 21 | Type switches, `when` guards, `case null` |
-| Sequenced collections | 431 | 21 | `getFirst/getLast/reversed` |
-| Virtual threads | 444 | 21 | Blocking I/O concurrency |
-| Unnamed variables & patterns `_` | 456 | 22 | Required-but-unused bindings |
-| Foreign Function & Memory API | 454 | 22 | Native interop without JNI |
-| Markdown doc comments `///` | 467 | 23 | Javadoc in Markdown |
-| Stream gatherers | 485 | 24 | Custom/windowed intermediate ops |
-| `synchronized` no longer pins virtual threads | 491 | 24 | (runtime fix) |
-| Class-File API | 484 | 24 | Bytecode tools (not app code) |
-| Scoped values | 506 | 25 | Immutable per-call context (ThreadLocal replacement) |
-| Flexible constructor bodies | 513 | 25 | Validate before `super(...)` |
-| Module import declarations | 511 | 25 | `import module java.base;` |
-| Compact source files & instance `main` | 512 | 25 | Scripts, teaching, tools |
-| Key Derivation Function API | 510 | 25 | HKDF etc. |
-| HTTP/3 in `HttpClient` | 517 | 26 | Opt-in `Version.HTTP_3` |
+Which release finalized each feature is in the **Release gates table in SKILL.md**, the single source of truth. JEP numbers for looking things up: `var` 286 · switch expressions 361 · text blocks 378 · `instanceof` patterns 394 · records 395 · sealed 409 · UTF-8 default 400 · `{@snippet}` 413 · record patterns 440 · pattern `switch` 441 · sequenced collections 431 · virtual threads 444 · `_` 456 · FFM 454 · Markdown doc comments 467 · gatherers 485 · no pinning on `synchronized` 491 · Class-File API 484 · scoped values 506 · flexible constructor bodies 513 · module imports 511 · compact source files 512 · KDF 510 · HTTP/3 517.
 
 <a id="j17"></a>
-## Java 17 baseline features
+## Java 17 baseline: the traps, not the tutorial
 
-### Records (16) — the default for data
+**Records (16)**
+- Shallowly immutable: copy collection components in the compact constructor (`tags = List.copyOf(tags)`), and avoid array components.
+- The generated `toString` prints every component, so override it when one is secret.
+- Accessors are `lo()`, not `getLo()`. That breaks callers when you convert an existing class (Jackson ≥ 2.12 handles records natively).
+- Records can't extend a class or add instance fields, and are implicitly `final`. Not suitable for JPA entities.
+- Local records make good intermediate tuples inside a method.
 
-```java
-public record Range(int lo, int hi) {
-    public Range {                                   // compact canonical constructor
-        if (lo > hi) throw new IllegalArgumentException("lo > hi: %d > %d".formatted(lo, hi));
-    }
-    public static Range of(int lo, int hi) { return new Range(lo, hi); }
-    public int length() { return hi - lo; }
-    public Range withHi(int newHi) { return new Range(lo, newHi); }   // "wither"
-}
-```
+**Sealed types (17)**
+- Permitted subtypes must be `final`, `sealed` or `non-sealed`; `permits` can be omitted when they're in the same file.
+- A sealed result type (`Approved | Declined | Pending` records) is a clean alternative to checked exceptions for expected business outcomes.
+- On **17**, pattern `switch` is preview. Get the compile-time guarantee with an abstract method on the interface, or a visitor. An `instanceof` chain ending in `throw` compiles, but a new subtype reaches the `throw` at runtime.
 
-Pitfalls:
-- Records are **shallowly** immutable: copy collection components (`tags = List.copyOf(tags);`) and arrays (or better, don't use arrays).
-- The generated `toString` prints every component — override it for secrets.
-- Accessors are `range.lo()`, not `getLo()`. Some older frameworks need configuration for this (Jackson ≥ 2.12 handles records natively).
-- Records can't extend classes, can't declare instance fields beyond components, and are implicitly `final`. Not suitable for JPA entities.
-- Local records (declared inside a method) are great for intermediate tuples in a stream pipeline.
+**Switch expressions (14):** use `yield` to return from a block arm. Never add `default` to an enum or sealed switch "to be safe", because it disables the exhaustiveness check.
 
-### Sealed types (17)
+**Text blocks (15):** indentation is stripped relative to the closing `"""`; `\` at a line end joins lines; `\s` keeps a trailing space. They don't make string-built SQL or JSON safe: use parameters or a JSON library.
 
-```java
-public sealed interface PaymentResult permits Approved, Declined, Pending {}
-public record Approved(String authCode) implements PaymentResult {}
-public record Declined(String reason) implements PaymentResult {}
-public record Pending(Instant retryAt) implements PaymentResult {}
-```
-
-Permitted subclasses must be `final`, `sealed`, or `non-sealed` (records are implicitly `final`). If they're in the same file, `permits` can be omitted. A sealed result type is a clean alternative to checked exceptions for expected business outcomes.
-
-On **17** pattern `switch` is preview, so don't use it. To keep the compile-time guarantee, put the behavior on the interface as an abstract method each record implements (or use a visitor). An `instanceof` chain works but is **not** compiler-checked:
-
-```java
-String describe(PaymentResult r) {
-    if (r instanceof Approved a) return "approved " + a.authCode();
-    if (r instanceof Declined d) return "declined: " + d.reason();
-    if (r instanceof Pending p)  return "retry at " + p.retryAt();
-    throw new AssertionError("unknown result: " + r);   // NOT compiler-checked: a new subtype lands here at runtime
-}
-```
-
-Prefer the abstract-method form whenever adding a variant must force every behavior to be updated.
-
-### Switch expressions (14)
-
-```java
-// BAD (old statement switch: fall-through risk, mutable temp)
-String label;
-switch (status) {
-    case NEW: label = "New"; break;
-    case PAID: label = "Paid"; break;
-    default: label = "Other";
-}
-
-// GOOD
-String label = switch (status) {
-    case NEW -> "New";
-    case PAID, SHIPPED -> "In progress";
-    case CANCELLED -> "Cancelled";
-};   // exhaustive over the enum: no default, so a new constant is a compile error
-```
-
-Use `yield` to return from a block arm. Don't add `default` to an enum or sealed switch just to be safe — it disables the exhaustiveness check that is the main benefit.
-
-### `instanceof` patterns (16)
-
-```java
-if (obj instanceof String s && !s.isBlank()) { use(s); }
-
-// in a hand-written class (a record would generate this, but compare amounts with equals):
-@Override public boolean equals(Object o) {
-    return o instanceof Point p && x == p.x && y == p.y;
-}
-```
-
-### Text blocks (15)
-
-```java
-String query = """
-        SELECT id, name
-        FROM customer
-        WHERE status = ?
-        """;
-String json = """
-        {"id": %d, "name": "%s"}
-        """.formatted(id, name);   // never build JSON by formatting untrusted input — use a JSON library
-```
-
-Indentation is stripped relative to the closing `"""`; `\` at a line end joins lines; `\s` keeps a trailing space. Use parameterized queries — text blocks don't make string-built SQL safe.
-
-### `var` (10)
-
-Good: `var customers = new HashMap<CustomerId, Customer>();`, `for (var entry : map.entrySet())`, try-with-resources variables.
-Avoid: `var x = compute();` where the type isn't evident; `var` with diamond (`var list = new ArrayList<>();` infers `ArrayList<Object>`).
+**`var` (10):** fine when the right-hand side shows the type. `var list = new ArrayList<>()` infers `ArrayList<Object>`.
 
 <a id="j9"></a>
 ## Java 9–16 APIs already in a 17 baseline
@@ -230,7 +126,7 @@ Guidance:
 
 ### UTF-8 by default (18)
 
-`FileReader`, `Files.readString`, `new String(bytes)` all default to UTF-8 on every OS. Still pass `StandardCharsets.UTF_8` explicitly in APIs that accept a charset — it documents intent and survives older baselines.
+`FileReader`, `Files.readString` and `new String(bytes)` default to UTF-8 everywhere. Still pass `StandardCharsets.UTF_8` explicitly where an API takes a charset.
 
 <a id="j25"></a>
 ## Java 22–25
@@ -293,16 +189,7 @@ public class Employee extends Person {
 
 ### Module imports & compact source files (25)
 
-`import module java.base;` imports every exported package of a module. Useful in scripts, prototypes and teaching; in application code, explicit imports remain clearer and avoid ambiguous simple names (e.g. `List` in `java.util` vs `java.awt` when importing `java.desktop`).
-
-```java
-// Hello.java — run with `java Hello.java`
-void main() {
-    IO.println("Hello, " + System.getProperty("user.name"));
-}
-```
-
-Compact source files implicitly import `java.base`. `IO` (in `java.lang`) has `println`, `print`, `readln`. Great for build scripts and tooling; don't structure application code this way.
+`import module java.base;` and `void main() { IO.println("hi"); }` (run with `java Hello.java`; compact files implicitly import `java.base`) are for scripts, prototypes and teaching. In application code keep explicit imports: module imports can make simple names ambiguous, e.g. `List` from `java.util` vs `java.awt` with `java.desktop`.
 
 <a id="preview"></a>
 ## Still preview / not yet final (as of JDK 27, Nov 2026)

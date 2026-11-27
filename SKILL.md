@@ -6,12 +6,7 @@ license: Apache-2.0
 
 # Version-calibrated Java
 
-Write Java that compiles on the project's JDK and that a careful reviewer would approve. You already know Java; this skill corrects what models still get wrong:
-
-1. **Features newer than the project's release**: record patterns on 17, `_` on 21, `StructuredTaskScope` without `--enable-preview`, the withdrawn `STR."…"` templates.
-2. **Pre-2017 idioms** where a modern one is plainly better.
-3. **Effective Java advice that modern Java has refined or superseded**, and modern features with non-obvious traps (exhaustiveness holes, `close()` that blocks, record `equals` on `BigDecimal`).
-4. **Over-applying "best practices" to existing code**, which breaks callers who never asked for an API change.
+Write Java that compiles on the project's JDK and that a careful reviewer would approve. You already know Java. This skill covers what models still get wrong: features newer than the project's release, modern features with non-obvious traps, Effective Java advice that newer releases changed, and "best practices" that break callers when applied to existing code.
 
 ## Step 1 — Find the Java baseline before writing a line
 
@@ -118,10 +113,8 @@ Upgrade order and OpenRewrite recipes: `references/modern-java.md#upgrade`.
 ## Step 4 — Self-check
 
 - [ ] Every feature is final in the project's release (or preview is enabled), and the code compiled at that release.
-- [ ] Every switch over an enum or sealed type is an exhaustive expression or pattern switch with no `default`.
-- [ ] Value types are records or immutable classes; mutable components are copied; any `Money` normalizes its scale.
-- [ ] No swallowed or printed exceptions; causes preserved; interrupts propagated or restored.
-- [ ] Concurrent code: deadlines actually bound latency; check-then-act is atomic; no blocking under `synchronized` on 21–23.
+- [ ] Every switch over an enum or sealed type you own is an exhaustive expression or pattern switch with no `default`.
+- [ ] Concurrent code: deadlines actually bound latency; check-then-act is atomic.
 - [ ] Refactors: public signatures unchanged unless asked, and every behavior change listed.
 
 ## References
