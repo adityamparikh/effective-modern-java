@@ -1,5 +1,5 @@
-# Proposed listing for https://github.com/jvm-skills/jvm-skills -> skills/language/modern-java-best-practices.yaml
-name: Version-calibrated Java (Effective Java × Java 17/21/25)
+# Proposed listing for https://github.com/jvm-skills/jvm-skills -> skills/language/effective-modern-java.yaml
+name: Effective Modern Java (version-calibrated, Java 17/21/25)
 description: >-
   Version-calibrated Java coding skill: reads the project's maven.compiler.release / Gradle
   toolchain and gates every feature by the release where it became final (records, sealed types,
@@ -7,7 +7,7 @@ description: >-
   flags preview-only and withdrawn APIs (StructuredTaskScope, string templates), and maps all 90
   Effective Java 3rd-edition items to Applies / Refined / Superseded with modern BAD/GOOD code.
   Verifies output with `javac --release N`. Ships with five blind-graded benchmark evals.
-repo: adityamparikh/modern-java-best-practices
+repo: adityamparikh/effective-modern-java
 skill_path: "SKILL.md"
 category: language
 tools: [claude]

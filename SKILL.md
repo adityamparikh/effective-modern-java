@@ -1,10 +1,10 @@
 ---
-name: modern-java-best-practices
+name: effective-modern-java
 description: Version-calibrated Java coding skill. Reads the project's maven.compiler.release or Gradle toolchain, uses only features final in that release (17, 21, 25 LTS and the JDKs between), proves it with javac --release, and applies Effective Java (3rd ed.) as updated for modern Java — records, sealed types, pattern switch, virtual threads, scoped values. Use whenever you write, refactor, modernize, upgrade or review plain Java code — e.g. "write a Java class for…", "clean this up", "make this idiomatic", "upgrade to Java 21/25", "review this before I merge", or pasted Java asking for improvements. Not for framework-specific work (Spring wiring, JPA mappings), test-tool choice, JVM tuning, or Kotlin.
 license: Apache-2.0
 ---
 
-# Version-calibrated Java
+# Effective Modern Java
 
 Write Java that compiles on the project's JDK and that a careful reviewer would approve. You already know Java. This skill covers what models still get wrong: features newer than the project's release, modern features with non-obvious traps, Effective Java advice that newer releases changed, and "best practices" that break callers when applied to existing code.
 

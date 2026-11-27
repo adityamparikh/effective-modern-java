@@ -1,4 +1,4 @@
-# Version-calibrated Java: an agent skill (`modern-java-best-practices`)
+# Effective Modern Java: a version-calibrated agent skill
 
 An [agent skill](https://code.claude.com/docs/en/skills) that makes AI coding agents (Claude Code, Cursor, Copilot, Junie, and others) write, refactor and review **plain Java** the way a senior engineer would today. It applies **Effective Java's principles, mapped item by item onto Java 17, 21 and 25 LTS**, and **calibrates to the Java release your project actually builds with**.
 
@@ -34,13 +34,13 @@ The agent loads `SKILL.md` when it writes or reviews Java. It pulls a reference 
 Personal (all projects):
 
 ```bash
-git clone https://github.com/adityamparikh/modern-java-best-practices ~/.claude/skills/modern-java-best-practices
+git clone https://github.com/adityamparikh/effective-modern-java ~/.claude/skills/effective-modern-java
 ```
 
 Per project:
 
 ```bash
-git clone https://github.com/adityamparikh/modern-java-best-practices .claude/skills/modern-java-best-practices
+git clone https://github.com/adityamparikh/effective-modern-java .claude/skills/effective-modern-java
 ```
 
 Other agents that read `SKILL.md`-format skills can use the same directory.
@@ -75,6 +75,8 @@ The guidance is original, written for this skill, and condensed into decision ru
 - Muaath Bin Ali, "Best Practices for Writing Clean Code in Java", JAVAPRO, November 2025.
 - "[Java New Features by Version: Java 8 to Java 27](https://howtodoinjava.com/java/new-features/)", HowToDoInJava (accessed November 2026).
 - OpenJDK JEPs and release pages for JDK 17–28 (`openjdk.org/jeps`, `openjdk.org/projects/jdk/N`).
+
+This project is not affiliated with or endorsed by Joshua Bloch or the publishers of *Effective Java*. The name describes what the skill does: applying that book's principles to modern Java.
 
 Where these sources disagree with current practice, the skill says so. For example, it replaces `e.printStackTrace()` with logging plus rethrow or recovery, and puts constants next to the code that uses them instead of in a global `Constants` class. It also qualifies the common claim that scoped values are shared with child threads: only `StructuredTaskScope` forks inherit them, and those are still preview.
 
