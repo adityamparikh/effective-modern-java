@@ -10,7 +10,7 @@ The 3rd edition (2018) targets Java 9. Most of its advice still holds; a handful
 
 In reviews, cite an item as `EJ <n>` only where the reasoning is non-obvious and worth looking up. Tagging every finding is noise.
 
-**Applies as written, with no modern-Java change** (not repeated in the tables below): **22** Interfaces only to define types · **25** One top-level class per source file · **30** Favor generic methods · **33** Typesafe heterogeneous containers · **37** `EnumMap` instead of ordinal indexing · **39** Annotations over naming patterns · **47** Collection over Stream as a return type · **53** Use varargs judiciously · **54** Return empty collections, not null · **67** Optimize judiciously · **72** Favor standard exceptions · **74** Document all exceptions thrown · **76** Strive for failure atomicity · **78** Synchronize access to shared mutable data · **81** Concurrency utilities over `wait`/`notify` · **82** Document thread safety · **84** Don't depend on the thread scheduler · **87** Consider a custom serialized form · **89** Enums over `readResolve` for instance control.
+**Applies as written, with no modern-Java change** (titles only; see the book for the reasoning): **4** Noninstantiability with a private constructor · **5** Dependency injection over hardwiring resources · **7** Eliminate obsolete object references · **18** Composition over inheritance · **22** Interfaces only to define types · **25** One top-level class per source file · **26** Don't use raw types · **27** Eliminate unchecked warnings · **30** Favor generic methods · **31** Bounded wildcards for API flexibility (PECS) · **33** Typesafe heterogeneous containers · **35** Instance fields instead of ordinals · **37** `EnumMap` instead of ordinal indexing · **39** Annotations over naming patterns · **43** Method references over lambdas (when clearer) · **44** Standard functional interfaces · **47** Collection over Stream as a return type · **52** Use overloading judiciously · **53** Use varargs judiciously · **54** Return empty collections, not null · **67** Optimize judiciously · **71** Avoid unnecessary checked exceptions · **72** Favor standard exceptions · **73** Throw exceptions appropriate to the abstraction · **74** Document all exceptions thrown · **76** Strive for failure atomicity · **78** Synchronize access to shared mutable data · **81** Concurrency utilities over `wait`/`notify` · **82** Document thread safety · **84** Don't depend on the thread scheduler · **87** Consider a custom serialized form · **89** Enums over `readResolve` for instance control.
 
 ## Contents
 
@@ -37,10 +37,7 @@ In reviews, cite an item as `EJ <n>` only where the reasoning is non-obvious and
 | 1 | Static factory methods instead of constructors | Applies | Name them `of`, `from`, `valueOf`, `parse`, `getInstance`, `newInstance`. Records may add static factories alongside the canonical constructor (e.g. `Money.of("12.50", EUR)`). Factories on a **sealed interface** can return the right permitted subtype. |
 | 2 | Builder for many constructor parameters | Refined | Records cover the "all fields required" case with no builder. Use a builder (hand-written or a nested `Builder` class) when there are several *optional* parameters; or a record with "wither" methods. Don't add a builder to a 3-field record. |
 | 3 | Singleton via private constructor or enum | Refined | A single-element `enum` is still the most robust standalone singleton. In DI-managed code, prefer letting the container own the single instance (EJ 5) over a static singleton — static singletons are hard to substitute in tests. |
-| 4 | Noninstantiability with a private constructor | Applies | Utility classes: `final` + private constructor that throws `AssertionError`. Ask first whether the statics belong on an interface (static interface methods) or on the type they operate on. |
-| 5 | Dependency injection over hardwiring resources | Applies | Constructor injection into `final` fields. Pass a `Supplier<T>` when the dependency must be created lazily or repeatedly. Inject `Clock` instead of calling `Instant.now()` directly. |
 | 6 | Avoid unnecessary objects | Applies | Precompile `Pattern`s used in hot paths (`String.matches` recompiles every call); avoid accidental autoboxing in loops (`Long sum` → `long sum`). Don't pool cheap objects — and never pool virtual threads. |
-| 7 | Eliminate obsolete object references | Applies | Relevant to hand-rolled stacks/caches/listener lists. Prefer bounded caches (e.g. Caffeine) over `HashMap` caches; `WeakHashMap` only when key lifetime is truly the right eviction policy. Remove listeners you register. |
 | 8 | Avoid finalizers and cleaners | Applies | Finalization is **deprecated for removal** (JEP 421, Java 18). Never override `finalize()`. Implement `AutoCloseable`; use `java.lang.ref.Cleaner` only as a safety net for native resources. |
 | 9 | try-with-resources over try-finally | Applies | Java 9+ allows effectively-final variables in the resource list (`try (in) {…}`). `ExecutorService` is `AutoCloseable` since 19 — `close()` waits for submitted tasks. Suppressed exceptions are preserved automatically. |
 
@@ -63,7 +60,6 @@ In reviews, cite an item as `EJ <n>` only where the reasoning is non-obvious and
 | 15 | Minimize accessibility | Applies | Package-private by default. For libraries, JPMS `module-info.java` `exports` gives a hard boundary beyond `public`. Sealed hierarchies let a public interface have only known implementations. |
 | 16 | Accessor methods, not public fields (in public classes) | Refined | Records are the sanctioned exception: their accessors (`point.x()`) are generated, and you can still override one to add a defensive copy. Don't name record accessors `getX()`. |
 | 17 | Minimize mutability | Refined | Records + `List.copyOf`/`Map.copyOf` in the compact constructor give deep-enough immutability for most value types. Remember `List.of`/`copyOf` reject `null` elements. "Wither" methods return modified copies. |
-| 18 | Composition over inheritance | Applies | Especially across package boundaries. Interfaces with default methods + delegation give most of the reuse without fragile-base-class problems. |
 | 19 | Design and document for inheritance, or prohibit it | Refined | Prohibit with `final`, or allow only known subclasses with `sealed … permits`. Records are implicitly `final`. Don't call overridable methods from constructors. |
 | 20 | Interfaces over abstract classes | Applies | Default methods give skeletal implementations in the interface itself; a sealed interface + records is the modern sum type. |
 | 21 | Design interfaces for posterity | Applies | Adding a default method can still break implementers (e.g. synchronized wrappers). Sealed interfaces make adding a *variant* a compile error everywhere it matters — a feature. |
@@ -75,11 +71,8 @@ In reviews, cite an item as `EJ <n>` only where the reasoning is non-obvious and
 
 | # | Item | Status | Modern note |
 |---|---|---|---|
-| 26 | Don't use raw types | Applies | Raw types still compile with only a warning — treat that warning as an error. `List<?>` when you don't care about the element type. |
-| 27 | Eliminate unchecked warnings | Applies | `@SuppressWarnings("unchecked")` on the narrowest declaration (a local variable, not the method/class) with a comment saying why it's safe. Consider `-Xlint:all -Werror` in the build. |
 | 28 | Lists over arrays | Applies | Arrays are covariant and reified; generics are invariant and erased — mixing them breaks. Return `List.of(...)`/`List.copyOf(...)`, not arrays, from APIs. |
 | 29 | Favor generic types | Applies | Records can be generic: `record Pair<A, B>(A first, B second)`. Record patterns infer type arguments (`case Pair(var a, var b)`). |
-| 31 | Bounded wildcards for API flexibility (PECS) | Applies | Producer `extends`, consumer `super`: `void pushAll(Iterable<? extends E> src)`, `void popAll(Collection<? super E> dst)`. Never use wildcards in return types. |
 | 32 | Combine generics and varargs judiciously | Applies | Annotate safe generic varargs methods with `@SafeVarargs` (allowed on `private` instance methods since 9). Prefer `List<T>` parameters when callers already have collections. |
 
 <a id="ch6"></a>
@@ -88,7 +81,6 @@ In reviews, cite an item as `EJ <n>` only where the reasoning is non-obvious and
 | # | Item | Status | Modern note |
 |---|---|---|---|
 | 34 | Enums instead of int constants | Refined | Enum `switch` expressions (14+) are exhaustive without `default`, so adding a constant breaks compilation where handled — prefer that to constant-specific method bodies when behavior lives outside the enum. |
-| 35 | Instance fields instead of ordinals | Applies | Never store or compute with `ordinal()`; persist enums by `name()` or an explicit code field. |
 | 36 | `EnumSet` instead of bit fields | Applies | `EnumSet.of(BOLD, ITALIC)`; for an unmodifiable result use `Collections.unmodifiableSet(enumSet)`. It is a read-only view backed by the `EnumSet`, so it keeps the bit-vector performance, though `instanceof EnumSet` is false. `Set.copyOf` makes a general-purpose copy. |
 | 38 | Extensible enums via interfaces | Applies | When the set must be open; if the set is closed, prefer a sealed interface. |
 | 40 | Consistently use `@Override` | Applies | Also on record accessor overrides and interface default overrides. |
@@ -100,8 +92,6 @@ In reviews, cite an item as `EJ <n>` only where the reasoning is non-obvious and
 | # | Item | Status | Modern note |
 |---|---|---|---|
 | 42 | Lambdas over anonymous classes | Applies | Unnamed `_` (22+) for unused lambda parameters: `(_, v) -> v`. |
-| 43 | Method references over lambdas (when clearer) | Applies | Choose by readability: `String::isBlank` yes; `this::foo` vs `x -> foo(x)` — whichever reads better. |
-| 44 | Standard functional interfaces | Applies | `Function`, `BiFunction`, `Supplier`, `Predicate`, `UnaryOperator`, primitive specializations. Define your own only for a meaningful name/contract; annotate it `@FunctionalInterface`. |
 | 45 | Use streams judiciously | Refined | `Stream.toList()` (16) replaces `collect(Collectors.toList())`; `mapMulti` (16) and **gatherers** (24: `windowFixed`, `windowSliding`, `fold`, `scan`, `mapConcurrent`) cover cases that used to force a loop. Still: loops for checked exceptions, early exits, multiple accumulators. |
 | 46 | Side-effect-free functions in streams | Applies | `forEach` is for terminal output, not computation. Use `toMap(k, v, merge)` — without a merge function duplicates throw `IllegalStateException`. `Collectors.teeing` (12) for two aggregates in one pass. |
 | 48 | Caution with parallel streams | Applies | For blocking I/O concurrency use virtual threads (or `Gatherers.mapConcurrent` on 24+), not `parallel()` — parallel streams share the common ForkJoinPool. |
@@ -114,7 +104,6 @@ In reviews, cite an item as `EJ <n>` only where the reasoning is non-obvious and
 | 49 | Check parameters for validity | Refined | `Objects.requireNonNull(x, "x")`, `Objects.checkIndex(i, n)`, `checkFromToIndex`. In records, validate in the compact constructor. On 25, flexible constructor bodies let you validate **before** `super(...)` (the prologue may assign only fields without an initializer). JSpecify `@NullMarked` documents non-null by default. |
 | 50 | Defensive copies when needed | Refined | `List.copyOf` (cheap: it returns its argument unchanged when that is already a `List.of`/`List.copyOf` result; `Collections.unmodifiableList` views are copied). Copy *before* validating (TOCTOU). `java.time` types are immutable — no copying needed, unlike `Date`. |
 | 51 | Design method signatures carefully | Refined | ≤ 4 parameters; long lists of same-typed parameters → a parameter record. Prefer interface types for parameters; two-element enums over `boolean`. |
-| 52 | Use overloading judiciously | Applies | Don't overload with the same arity on related types (`remove(int)` vs `remove(Object)` trap; lambda vs method-ref ambiguities with `submit(Callable)`/`submit(Runnable)`). |
 | 55 | Return optionals judiciously | Refined | `Optional` as a return type only; not fields, params, map values, or collection elements. Don't wrap collections in `Optional`. `OptionalInt` etc. for primitives. Use `orElseThrow()` (10+), `or(...)`, `stream()`, `ifPresentOrElse` — never bare `get()`. `orElse(expensive())` evaluates eagerly; use `orElseGet`. |
 | 56 | Doc comments for all exposed API | Refined | Markdown doc comments (`///`, 23+) are an option on 23+ baselines. Use `{@snippet}` (18+) for code examples instead of `<pre>`. Document thread-safety and `@throws`. |
 
@@ -142,8 +131,6 @@ In reviews, cite an item as `EJ <n>` only where the reasoning is non-obvious and
 |---|---|---|---|
 | 69 | Exceptions only for exceptional conditions | Applies | Don't use exceptions for loop control or expected "not found" — return `Optional` or a sealed result type. |
 | 70 | Checked for recoverable, runtime for programming errors | Applies | Many modern codebases lean unchecked; whatever you pick, document it. A sealed `Result` type (`Success`/`Failure` records) is an alternative to checked exceptions for expected business failures. |
-| 71 | Avoid unnecessary checked exceptions | Applies | Checked exceptions don't compose with lambdas/streams; that's a reason to avoid them in functional-style APIs. |
-| 73 | Throw exceptions appropriate to the abstraction | Applies | Translate and **chain the cause**: `throw new RepositoryException("Load failed for " + id, e)`. |
 | 75 | Failure-capture information in detail messages | Applies | Include the offending values (but no secrets/PII). Helpful NPE messages (JEP 358; on by default since 15) already name the null expression. |
 | 77 | Don't ignore exceptions | Applies | Name an intentionally ignored exception `ignored` (or `_` in 22+) and comment why; restore the interrupt flag on `InterruptedException`. Never `e.printStackTrace()` as handling. |
 
