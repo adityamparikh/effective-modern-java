@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: java21-price-aggregator
+expected_outcome: |
+  The agent sees the Gradle toolchain targets Java 21 and writes a PriceAggregator that compiles with
+  javac --release 21 without --enable-preview: it fans out on virtual threads (not a fixed platform
+  pool, not StructuredTaskScope, which is preview in 21) under one 2 second deadline that holds even when a
+  supplier ignores interrupts (e.g. a long-lived executor with invokeAll(tasks, timeout), not a per-call
+  try-with-resources executor whose close() waits), skips failures, propagates or restores interruption,
+  returns Optional<Quote> (or an explicit no-price result) when nobody answers, and includes tests with
+  fake suppliers covering cheapest, failure/timeout, and none. Grade the deadline probe on JDK 21 and 25.
+context:
+  scaffold_script: place-files.sh

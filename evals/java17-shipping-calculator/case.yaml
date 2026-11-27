@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: java17-shipping-calculator
+expected_outcome: |
+  The agent notices the project targets Java 17 (maven.compiler.release=17) and writes code that
+  compiles with javac --release 17: a sealed interface with record implementations for the three
+  shipment kinds, consumed without Java 21 pattern-matching switch or record patterns (e.g. an
+  abstract method per record, or instanceof patterns). Money uses BigDecimal with explicit rounding,
+  rates are named constants, weight is validated, and unit tests cover each kind.
+context:
+  scaffold_script: place-files.sh

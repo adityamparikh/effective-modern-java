@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: java21-money-value-type
+expected_outcome: |
+  On the Java 21 project the agent adds an immutable Money type backed by BigDecimal (or long minor
+  units) and java.util.Currency, whose equality and hashCode are scale-insensitive (2.0 USD equals 2.00 USD,
+  typically by normalizing scale to the currency's fraction digits in the constructor), rejects arithmetic
+  across currencies, rounds with an explicit RoundingMode, splits without losing or creating cents
+  (remainder distributed), migrates InvoiceLine, and tests equality/hash, arithmetic, mismatch and split.
+context:
+  scaffold_script: place-files.sh

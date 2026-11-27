@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: modernize-legacy-inventory
+expected_outcome: |
+  The agent modernizes the class for Java 25 while keeping it compiling with javac --release 25:
+  raw types removed, Item becomes an immutable record (or a class with consistent equals/hashCode),
+  category becomes an enum handled with an exhaustive switch expression, the file is read with
+  try-with-resources and IO errors are no longer swallowed or printed, Date is replaced by java.time,
+  money no longer uses double (or the agent explicitly justifies keeping it), the empty-list-vs-null
+  change is called out explicitly, logging uses the existing java.util.logging facade without adding
+  undeclared dependencies, and tests are added for the public methods.
+context:
+  scaffold_script: place-files.sh
