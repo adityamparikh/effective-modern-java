@@ -73,6 +73,7 @@ These are for **new code**. For existing code, Step 3's refactoring rules take p
 |---|---|---|
 | Arrow-form `switch` **statement** over an enum | Not checked for exhaustiveness. A missing case compiles and silently does nothing. | Use a `switch` **expression**. On 21+, adding `case null -> throw …` makes the statement exhaustiveness-checked too |
 | `default` in a switch over a sealed type or enum **you own** | Hides new variants from the compiler | Leave `default` out. For third-party or externally sourced enums, tolerating unknown constants is correct |
+| Wrapped one-line prose (`"a "` + `"b"`) turned into a text block | Every source line break becomes `\n`, a closing `"""` on its own line adds a trailing `\n`, and the common leading indentation, including a space that started a piece, is stripped. Tool descriptions, messages and test expectations change silently | End each line with `\` and put the space *before* it; put the closing `"""` on the last content line; write a leading space on the first line as `\s`. Prove the value is unchanged (compare the old and new constants) |
 | Code compiled against an old sealed hierarchy | New subtype at runtime → `MatchException` | Recompile dependents; treat new variants as breaking |
 | `Stream.toList()` vs `Collectors.toList()` vs `toUnmodifiableList()` | `toList()` is unmodifiable but allows nulls; `toUnmodifiableList()` throws NPE on null; `Collectors.toList()` makes no mutability promise | Use `toList()` only when callers don't mutate; else `toCollection(ArrayList::new)` |
 | `List.of` / `List.copyOf` / `Map.of` | Reject `null` elements; `List.of(..).contains(null)` throws NPE; `Map.of` throws on duplicate keys | Filter nulls first or use another collection; `toMap(k, v, merge)` for duplicates |
@@ -96,6 +97,12 @@ These are for **new code**. For existing code, Step 3's refactoring rules take p
 **Refactoring and modernizing existing code.** Preserve observable behavior, because that's the contract.
 - If there are no tests, first write characterization tests against the *original* code, then keep them green.
 - Target the project's baseline unless the user asked for an upgrade. Change one concern at a time.
+- **Sweep the mechanical idioms the baseline already allows, even when the release isn't changing.** Seeing records and pattern `switch` in a codebase doesn't mean the sweep was done, so grep for the old forms (patterns in `references/modern-java.md#idioms`). Each conversion keeps behavior:
+  - string literals concatenated across lines → a text block, including annotation attributes (a text block is a compile-time constant). Wrapped one-line prose stays one line only if you use `\` at each line end; see Pitfalls;
+  - `instanceof T` followed by a `(T)` cast → `instanceof T t`;
+  - a statement `switch` that only assigns or returns → a `switch` expression;
+  - manual `finally { close() }` → try-with-resources; raw types → generics; explicit type arguments → `<>`;
+  - `collect(Collectors.toList())` whose result is never mutated → `toList()`.
 - **Keep public signatures source-compatible** unless the user asked for API changes. Modernize behind them: generics, try-with-resources, enums, and `BigDecimal`/`java.time` *internally*. Records are for new internal types.
 - **Fix real bugs even if behavior shifts**, such as a missing `hashCode`, swallowed exceptions, leaks, or `null` meaning "none". List each one.
 - **Offer contract changes as a follow-up with a migration path.** Examples: `double` → `BigDecimal` return types, a mutable class → record, `Date` → `Instant` in signatures. The usual path is a new method next to a `@Deprecated` old one.
@@ -105,10 +112,10 @@ These are for **new code**. For existing code, Step 3's refactoring rules take p
 Upgrade order and OpenRewrite recipes: `references/modern-java.md#upgrade`.
 
 **Reviewing.**
-- Order findings by severity: correctness and concurrency bugs first, then API and design, then a *short* modernization and style list.
+- Order findings by severity: correctness and concurrency bugs first, then API and design, then a *short* modernization and style list. Short means one line per idiom from the Step 3 sweep, with a count and an example `file:line`, not one line per site. Short doesn't mean leaving idioms out.
 - For each finding give `file:line`, the concrete consequence (what breaks, for whom), and the fix. End with the minimum set to fix before merge.
 - Cite an Effective Java item (`EJ 11`) only where the reasoning is non-obvious; tagging every line is noise.
-- Don't rewrite the code unless asked, and don't nitpick what the formatter owns.
+- Don't rewrite the code unless asked, and don't nitpick what the formatter owns. The formatter owns where lines wrap. Whether a string is a `+` chain or a text block is your call, not the formatter's.
 
 ## Step 4 — Self-check
 
@@ -116,6 +123,7 @@ Upgrade order and OpenRewrite recipes: `references/modern-java.md#upgrade`.
 - [ ] Every switch over an enum or sealed type you own is an exhaustive expression or pattern switch with no `default`.
 - [ ] Concurrent code: deadlines actually bound latency; check-then-act is atomic.
 - [ ] Refactors: public signatures unchanged unless asked, and every behavior change listed.
+- [ ] Refactor, modernize and review passes: grepped for every mechanical idiom in Step 3, then converted or reported each one. Converted strings are identical to the originals.
 
 ## References
 

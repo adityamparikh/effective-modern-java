@@ -17,7 +17,7 @@ references/
 │                             #   preview-only features, removed/withdrawn APIs, safe upgrade order
 └── effective-java.md         # all 90 Effective Java (3rd ed.) items: Applies / Refined / Superseded + modern note,
                               #   plus worked before/after examples for the items modern Java changes most
-evals/                        # 5 benchmark cases (claude plugin eval format) with graders
+evals/                        # 6 benchmark cases (claude plugin eval format) with graders
 .claude-plugin/marketplace.json  # lets Claude Code install it with /plugin
 ```
 
@@ -97,7 +97,7 @@ Installed as a plugin, the skill is namespaced: `/effective-modern-java:effectiv
 
 ## Evals
 
-`evals/` holds five realistic cases, each a small Maven or Gradle project:
+`evals/` holds six realistic cases, each a small Maven or Gradle project:
 
 | Case | What it checks |
 |---|---|
@@ -106,8 +106,9 @@ Installed as a plugin, the skill is namespaced: `/effective-modern-java:effectiv
 | `review-payment-processor` | Does a review catch the real bugs (equals/hashCode, `==` on strings, swallowed interrupts, check-then-act races, leaks, `double` money)? |
 | `java21-price-aggregator` | Virtual-thread fan-out on 21 whose 2 s deadline holds even when a supplier ignores interrupts, without preview APIs |
 | `java21-money-value-type` | A `Money` type with scale-insensitive equality, currency safety and cent-exact splitting |
+| `modernize-at-current-release` | A pass over code already on 25 still converts wrapped string concatenation (annotation attributes included) to text blocks and `instanceof`-then-cast to patterns, keeping every string identical. A fixture checks this |
 
-Headline from the author's blind-graded runs: objective assertions tie at 97.8% with and without the skill, because the base model already passes almost every check. On blind holistic quality, the skill won **4 of 5** cases (mean 8.6 vs 8.0). See [`docs/benchmark.md`](docs/benchmark.md) for details and for what the first iteration got wrong.
+Headline from the author's blind-graded runs: objective assertions tie at 97.8% with and without the skill, because the base model already passes almost every check. On blind holistic quality, the skill won **4 of 5** cases (mean 8.6 vs 8.0). `modernize-at-current-release` was added after that benchmark and has not been run yet. See [`docs/benchmark.md`](docs/benchmark.md) for details and for what the first iteration got wrong.
 
 Run them with Claude Code (these are real, billed model runs):
 

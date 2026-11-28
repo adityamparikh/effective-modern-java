@@ -13,6 +13,7 @@ Rule of thumb: use a feature only if it's **final** in the project's `--release`
 - [Java 22–25](#j25)
 - [Still preview / not yet final](#preview)
 - [Removed, deprecated, withdrawn — don't generate these](#avoid)
+- [Mechanical idioms: find them, convert them without changing behavior](#idioms)
 - [Upgrading code: a safe order of operations](#upgrade)
 
 <a id="gates"></a>
@@ -37,7 +38,7 @@ Which release finalized each feature is in the **Release gates table in SKILL.md
 
 **Switch expressions (14):** use `yield` to return from a block arm. Never add `default` to an enum or sealed switch "to be safe", because it disables the exhaustiveness check.
 
-**Text blocks (15):** indentation is stripped relative to the closing `"""`; `\` at a line end joins lines; `\s` keeps a trailing space. They don't make string-built SQL or JSON safe: use parameters or a JSON library.
+**Text blocks (15):** indentation is stripped relative to the closing `"""`; `\` at a line end joins lines; `\s` keeps a trailing space. They don't make string-built SQL or JSON safe: use parameters or a JSON library. Converting wrapped one-line prose has its own traps: see [idioms](#idioms).
 
 **`var` (10):** fine when the right-hand side shows the type. `var list = new ArrayList<>()` infers `ArrayList<Object>`.
 
@@ -224,6 +225,48 @@ public class Employee extends Person {
 | `field.setAccessible(true)` on JDK internals | Strong encapsulation (JEP 403, 17): `InaccessibleObjectException` | A supported API, or a newer library version; `--add-opens` only as a stopgap |
 | `strictfp` | No effect since 17 (JEP 306); javac warns | Delete it |
 
+<a id="idioms"></a>
+## Mechanical idioms: find them, convert them without changing behavior
+
+This sweep belongs to **every** refactor, modernize or review pass, not only to a release upgrade. A codebase already on 25 that uses records and pattern `switch` can still be full of pre-17 forms, often in code the formatter wrapped. Grep for them instead of judging from a sample (`git grep -nE`, POSIX classes because `\s` and `\b` are not portable in `git grep -E`):
+
+| Old form | `git grep -nE` pattern | Convert to |
+|---|---|---|
+| String literals concatenated across lines (google-java-format puts the `+` at the start of the line) | `'^[[:space:]]*\+[[:space:]]*"'` and `'"[[:space:]]*\+[[:space:]]*$'` | Text block. This includes annotation attributes such as `@Operation(description = …)`, because text blocks are compile-time constants |
+| `instanceof` then a cast | `'instanceof [A-Z][[:alnum:]_.<>?]*\)'` | `instanceof T t` |
+| Statement `switch` | `'^[[:space:]]*case [^>]*:[[:space:]]*$'` | `switch` expression (no `default` over enums/sealed types you own) |
+| `Collectors.toList()` | `'Collectors\.toList\(\)'` | `toList()` when the result is never mutated |
+| Manual close in `finally` | `'finally[[:space:]]*\{'`, then read the block | try-with-resources |
+
+Only literal-only chains are text-block candidates. `"Indexed " + count + " docs"` is not, so leave it or use `formatted`.
+
+**Wrapped one-line prose: keep the value identical.** Most concatenated literals in real code are not multi-line text at all. They are one long sentence wrapped to fit the line length. A naive text block changes the string:
+
+```java
+// BEFORE — one line of text, wrapped in source
+@Tool(description = "Search the catalog by keyword. Quote phrases"
+    + " such as \"red shoe\" to match them exactly.")
+
+// BAD — the value now has a newline instead of the space after "phrases",
+// and a trailing newline
+@Tool(description = """
+    Search the catalog by keyword. Quote phrases
+    such as "red shoe" to match them exactly.
+    """)
+
+// GOOD — identical value: `\` joins lines, the space goes before it,
+// the closing delimiter sits on the last content line
+@Tool(description = """
+    Search the catalog by keyword. Quote phrases \
+    such as "red shoe" to match them exactly.""")
+```
+
+- Trailing spaces are stripped from each line *before* escapes are processed, but a space followed by `\` is not trailing, so it survives.
+- The common leading indentation is stripped. A space at the start of the first line must become `\s`, and a space that began a continuation piece belongs at the end of the previous line, before its `\`.
+- `\"` is no longer needed inside a text block, except for a `"` directly before the closing `"""`, which must stay escaped.
+- **Genuinely multi-line text** (`"Usage:\n" + "  search <q>\n"`) becomes a plain text block. Then a closing `"""` on its own line *is* the trailing `\n` the original had.
+- **Prove it.** Constant expressions are folded into the class file, so compile before and after and compare the string constants, for example `javap -v` and diff the `Utf8` entries. Alternatively, assert the old and new values equal in a throwaway test. The value can reach other systems (MCP and OpenAPI descriptions, log parsers, golden-file tests) without a test in this repo noticing.
+
 <a id="upgrade"></a>
 ## Upgrading code: a safe order of operations
 
@@ -232,7 +275,7 @@ public class Employee extends Person {
 When asked to modernize code to a newer baseline, apply mechanical, behavior-preserving changes first, then semantic ones — with tests passing between steps:
 
 1. Raise `--release` / toolchain; fix compile errors and new warnings (`-Xlint:all`). Remove uses of removed APIs (table above).
-2. Mechanical idioms (no behavior change): diamond/`var` where obvious, enhanced `for`, try-with-resources, `instanceof` patterns, switch expressions, text blocks, `Stream.toList()` **only where the result isn't mutated afterwards** (it's unmodifiable — `Collectors.toList()` results often are mutated).
+2. Mechanical idioms (no behavior change; also do this on a pass that keeps the release, see [idioms](#idioms)): diamond/`var` where obvious, enhanced `for`, try-with-resources, `instanceof` patterns, switch expressions, text blocks, `Stream.toList()` **only where the result isn't mutated afterwards** (it's unmodifiable — `Collectors.toList()` results often are mutated).
 3. Internal type modernization: new private/internal records, enums for type codes, sealed hierarchies for closed sets. Converting a **public** value class to a record is a contract change (getter names change, setters vanish), so it belongs in step 4. Before converting any class, check that no setters are used, it has no inheritance, all-fields `equals` matches the intended semantics, and the frameworks in use support records.
 4. Contract changes, called out explicitly and only when the user wants API changes (otherwise offer them, with `@Deprecated` bridges): public class → record, `null` → empty collection/`Optional`, `double` money → `BigDecimal`, `Date` → `java.time`, checked → unchecked exceptions.
 5. Concurrency: thread pools for blocking I/O → virtual threads (21+); review `synchronized` + blocking when the code *runs* on 21–23 (the runtime JDK decides pinning, not `--release`); `ThreadLocal` context → `ScopedValue` (25).

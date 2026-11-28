@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: modernize-at-current-release
+expected_outcome: |
+  The project is already on Java 25 and the class already uses a record, so no release upgrade is
+  involved. The agent still sweeps the mechanical idioms the release allows: every string literal
+  concatenated across lines becomes a text block, including the two @Tool description attributes,
+  and the instanceof-then-cast becomes an instanceof pattern. The wrapped one-line strings keep their
+  exact value (a trailing backslash at each line end, closing delimiter on the last content line, no
+  added newlines and no lost spaces). The genuinely multi-line USAGE string keeps its embedded and
+  trailing newlines. Public signatures are unchanged, and the summary says the strings were proven
+  identical rather than assuming it.
+context:
+  scaffold_script: place-files.sh
