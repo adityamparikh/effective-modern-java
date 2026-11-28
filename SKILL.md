@@ -99,6 +99,7 @@ These are for **new code**. For existing code, Step 3's refactoring rules take p
 - Target the project's baseline unless the user asked for an upgrade. Change one concern at a time.
 - **Sweep the mechanical idioms the baseline already allows, even when the release isn't changing.** Seeing records and pattern `switch` in a codebase doesn't mean the sweep was done, so grep for the old forms (patterns in `references/modern-java.md#idioms`). Each conversion keeps behavior:
   - string literals concatenated across lines → a text block, including annotation attributes (a text block is a compile-time constant). Wrapped one-line prose stays one line only if you use `\` at each line end; see Pitfalls;
+  - JSON, XML, SQL or YAML packed onto one line, in a text block or an escaped literal (`"{\"id\":1}"`) → a text block laid out the way a reader scans it (nested structure indented, one XML element per line). Do this only where the consumer ignores that whitespace, such as a parser, Solr's update handler, or a test fixture that is parsed before it is asserted on. Leave strings that are compared or forwarded verbatim as they are, such as tool descriptions, golden-file expectations and signed payloads. Prove it by parsing the old and new forms and comparing the values;
   - `instanceof T` followed by a `(T)` cast → `instanceof T t`;
   - a statement `switch` that only assigns or returns → a `switch` expression;
   - manual `finally { close() }` → try-with-resources; raw types → generics; explicit type arguments → `<>`;
@@ -123,7 +124,7 @@ Upgrade order and OpenRewrite recipes: `references/modern-java.md#upgrade`.
 - [ ] Every switch over an enum or sealed type you own is an exhaustive expression or pattern switch with no `default`.
 - [ ] Concurrent code: deadlines actually bound latency; check-then-act is atomic.
 - [ ] Refactors: public signatures unchanged unless asked, and every behavior change listed.
-- [ ] Refactor, modernize and review passes: grepped for every mechanical idiom in Step 3, then converted or reported each one. Converted strings are identical to the originals.
+- [ ] Refactor, modernize and review passes: grepped for every mechanical idiom in Step 3, then converted or reported each one. Converted strings are identical to the originals, and reformatted JSON/XML payloads parse to the same values.
 
 ## References
 

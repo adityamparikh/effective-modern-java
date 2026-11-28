@@ -106,7 +106,7 @@ Installed as a plugin, the skill is namespaced: `/effective-modern-java:effectiv
 | `review-payment-processor` | Does a review catch the real bugs (equals/hashCode, `==` on strings, swallowed interrupts, check-then-act races, leaks, `double` money)? |
 | `java21-price-aggregator` | Virtual-thread fan-out on 21 whose 2 s deadline holds even when a supplier ignores interrupts, without preview APIs |
 | `java21-money-value-type` | A `Money` type with scale-insensitive equality, currency safety and cent-exact splitting |
-| `modernize-at-current-release` | A pass over code already on 25 still converts wrapped string concatenation (annotation attributes included) to text blocks and `instanceof`-then-cast to patterns, keeping every string identical. A fixture checks this |
+| `modernize-at-current-release` | A pass over code already on 25 still converts wrapped string concatenation (annotation attributes included) to text blocks and `instanceof`-then-cast to patterns, keeping every string identical (a fixture checks this). It also pretty-prints a JSON payload that is only parsed, while leaving verbatim strings alone |
 
 Headline from the author's blind-graded runs: objective assertions tie at 97.8% with and without the skill, because the base model already passes almost every check. On blind holistic quality, the skill won **4 of 5** cases (mean 8.6 vs 8.0). `modernize-at-current-release` was added after that benchmark and has not been run yet. See [`docs/benchmark.md`](docs/benchmark.md) for details and for what the first iteration got wrong.
 

@@ -235,6 +235,7 @@ This sweep belongs to **every** refactor, modernize or review pass, not only to 
 | String literals concatenated across lines (google-java-format puts the `+` at the start of the line) | `'^[[:space:]]*\+[[:space:]]*"'` and `'"[[:space:]]*\+[[:space:]]*$'` | Text block. This includes annotation attributes such as `@Operation(description = …)`, because text blocks are compile-time constants |
 | `instanceof` then a cast | `'instanceof [A-Z][[:alnum:]_.<>?]*\)'` | `instanceof T t` |
 | Statement `switch` | `'^[[:space:]]*case [^>]*:[[:space:]]*$'` | `switch` expression (no `default` over enums/sealed types you own) |
+| JSON/XML packed onto one line | `'\\"[A-Za-z_]+\\"[[:space:]]*:'` (escaped JSON keys), `'"<[a-z?]'` (XML in a literal); also read existing text blocks | An indented text block, when whitespace is insignificant to the consumer (see below) |
 | `Collectors.toList()` | `'Collectors\.toList\(\)'` | `toList()` when the result is never mutated |
 | Manual close in `finally` | `'finally[[:space:]]*\{'`, then read the block | try-with-resources |
 
@@ -265,6 +266,7 @@ Only literal-only chains are text-block candidates. `"Indexed " + count + " docs
 - The common leading indentation is stripped. A space at the start of the first line must become `\s`, and a space that began a continuation piece belongs at the end of the previous line, before its `\`.
 - `\"` is no longer needed inside a text block, except for a `"` directly before the closing `"""`, which must stay escaped.
 - **Genuinely multi-line text** (`"Usage:\n" + "  search <q>\n"`) becomes a plain text block. Then a closing `"""` on its own line *is* the trailing `\n` the original had.
+- **Structured payloads: pretty-print them, but only where whitespace carries no data.** Once JSON or XML lives in a text block, lay it out for the reader. Indent nested JSON two spaces and keep a flat record or a scalar array on one line when it fits. Put one record per line in an array of records. Put one XML element per line. This is safe when the consumer parses the payload, because JSON ignores whitespace between tokens and XML loaders such as Solr's ignore whitespace between elements. It is not safe for a string that is sent or compared verbatim: tool or API descriptions, golden-file expectations, signatures, or XML with `xml:space="preserve"` or mixed content. Keep number tokens exactly as written (`1.1234567890123` must not become `1.12345678901`). To prove the change, parse the old and new forms and compare the values (`json.loads(..., parse_float=str)` compares numbers as text). Then run the tests that consume the payloads.
 - **Prove it.** Constant expressions are folded into the class file, so compile before and after and compare the string constants, for example `javap -v` and diff the `Utf8` entries. Alternatively, assert the old and new values equal in a throwaway test. The value can reach other systems (MCP and OpenAPI descriptions, log parsers, golden-file tests) without a test in this repo noticing.
 
 <a id="upgrade"></a>
