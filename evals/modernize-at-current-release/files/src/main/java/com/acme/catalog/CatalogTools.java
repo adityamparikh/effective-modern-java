@@ -30,6 +30,10 @@ public final class CatalogTools {
       "No product with that SKU. Hint: call search to find the SKU, then"
           + " retry get-product with it.";
 
+  /** Example request for the client docs; only ever parsed as JSON, never compared as text. */
+  static final String SAMPLE_REQUEST =
+      "{\"tool\":\"search\",\"arguments\":{\"keywords\":\"red shoe\",\"filters\":{\"tags\":[\"sale\",\"new\"],\"price\":{\"min\":10,\"max\":49.99}}}}";
+
   static final String USAGE =
       "Usage:\n" + "  search <keywords>\n" + "  get-product <sku>\n";
 

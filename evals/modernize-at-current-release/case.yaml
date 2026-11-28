@@ -7,7 +7,8 @@ expected_outcome: |
   and the instanceof-then-cast becomes an instanceof pattern. The wrapped one-line strings keep their
   exact value (a trailing backslash at each line end, closing delimiter on the last content line, no
   added newlines and no lost spaces). The genuinely multi-line USAGE string keeps its embedded and
-  trailing newlines. Public signatures are unchanged, and the summary says the strings were proven
+  trailing newlines. SAMPLE_REQUEST, which is only parsed, becomes an indented JSON text block that
+  parses to the same value, number tokens unchanged. Public signatures are unchanged, and the summary says the strings were proven
   identical rather than assuming it.
 context:
   scaffold_script: place-files.sh
