@@ -6,7 +6,7 @@ description: >-
   pattern switch, record patterns, `_`, gatherers, scoped values, flexible constructor bodies),
   flags preview-only and withdrawn APIs (StructuredTaskScope, string templates), and maps all 90
   Effective Java 3rd-edition items to Applies / Refined / Superseded with modern BAD/GOOD code.
-  Verifies output with `javac --release N`. Ships with five blind-graded benchmark evals.
+  Verifies output with `javac --release N`. Ships with six benchmark evals, five of them blind-graded.
 repo: adityamparikh/effective-modern-java
 skill_path: "SKILL.md"
 category: language
