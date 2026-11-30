@@ -55,6 +55,10 @@ These are for **new code**. For existing code, Step 3's refactoring rules take p
 - **Make classes `final` or `sealed`** unless designed for extension. Exception: classes a framework must proxy (Spring `@Configuration` and class-based `@Transactional`/`@Async` beans, JPA entities) must stay non-final.
 - **Return empty collections, never `null`.** `Optional` only as a return type: not fields, parameters or elements, and no bare `get()`. If the project uses JSpecify, follow its annotations.
 
+**Names**
+- **Name every variable for what it holds, lambda parameters included:** `orders.stream().filter(order -> order.isPaid())`, not `o -> o.isPaid()`; `totals.forEach((customerId, total) -> …)`, not `(k, v) -> …`. A lambda parameter's type is inferred and rarely written, so its name is the reader's only clue to what flows through each stage. A method reference (`Order::isPaid`, `BigDecimal::add`) needs no name at all, so prefer it when it reads as well. The same goes for locals, pattern bindings and method parameters: no single letters, and no placeholders such as `tmp`, `res`, `obj`, `val`, `data` or `list` that say nothing about the content.
+- **Short names that stay:** a counted-loop index (`i`, `j`), a caught exception (`e`), type parameters (`T`, `K`, `V`), and coordinates or formula variables the domain itself names that way (`x`, `y`). Use `_` for an unused binding on 22+. Code that is truly generic, such as `Pair<A, B>(A first, B second)`, has no domain meaning to name.
+
 **Errors and resources**
 - **No empty catch, no `e.printStackTrace()`, no `System.out` "handling".** Log through the project's logger and recover, or rethrow with the cause attached. An intentionally ignored exception is named `ignored` (or `_` on 22+) and gets a comment explaining why.
 - **`InterruptedException`:** propagate it, or call `Thread.currentThread().interrupt()` before translating it. Never swallow it. For APIs called from request handlers, translating to an unchecked exception after restoring the flag is usually friendlier than a checked `throws`.
@@ -74,6 +78,7 @@ These are for **new code**. For existing code, Step 3's refactoring rules take p
 | Arrow-form `switch` **statement** over an enum | Not checked for exhaustiveness. A missing case compiles and silently does nothing. | Use a `switch` **expression**. On 21+, adding `case null -> throw …` makes the statement exhaustiveness-checked too |
 | `default` in a switch over a sealed type or enum **you own** | Hides new variants from the compiler | Leave `default` out. For third-party or externally sourced enums, tolerating unknown constants is correct |
 | Wrapped one-line prose (`"a "` + `"b"`) turned into a text block | Every source line break becomes `\n`, a closing `"""` on its own line adds a trailing `\n`, and the common leading indentation, including a space that started a piece, is stripped. Tool descriptions, messages and test expectations change silently | End each line with `\` and put the space *before* it; put the closing `"""` on the last content line; write a leading space on the first line as `\s`. Prove the value is unchanged (compare the old and new constants) |
+| Renaming a parameter that something binds by name | Spring Boot's Maven and Gradle plugins compile with `-parameters`, so Spring MVC binds `@RequestParam String q` to `?q=` and `@ConfigurationProperties` constructor binding maps `int maxSize` to `max-size`. Renaming the parameter silently renames the HTTP parameter or property key: old requests get 400, old config is ignored. Jackson's `ParameterNamesModule`, `@JsonCreator` constructors, MyBatis and anything reading `Parameter.getName()` behave the same way | Pin the external name first (`@RequestParam("q") String query`, `@Param("min")`, `@JsonProperty("c")`), then rename. Record components are accessors and JSON field names: renaming one is an API change |
 | Code compiled against an old sealed hierarchy | New subtype at runtime → `MatchException` | Recompile dependents; treat new variants as breaking |
 | `Stream.toList()` vs `Collectors.toList()` vs `toUnmodifiableList()` | `toList()` is unmodifiable but allows nulls; `toUnmodifiableList()` throws NPE on null; `Collectors.toList()` makes no mutability promise | Use `toList()` only when callers don't mutate; else `toCollection(ArrayList::new)` |
 | `List.of` / `List.copyOf` / `Map.of` | Reject `null` elements; `List.of(..).contains(null)` throws NPE; `Map.of` throws on duplicate keys | Filter nulls first or use another collection; `toMap(k, v, merge)` for duplicates |
@@ -103,7 +108,8 @@ These are for **new code**. For existing code, Step 3's refactoring rules take p
   - `instanceof T` followed by a `(T)` cast → `instanceof T t`;
   - a statement `switch` that only assigns or returns → a `switch` expression;
   - manual `finally { close() }` → try-with-resources; raw types → generics; explicit type arguments → `<>`;
-  - `collect(Collectors.toList())` whose result is never mutated → `toList()`.
+  - `collect(Collectors.toList())` whose result is never mutated → `toList()`;
+  - single-letter and placeholder names → names that say what the value holds (Step 2, **Names**). Locals, lambda parameters, pattern bindings and private methods' parameters are invisible to callers, so rename them freely. Before renaming any other parameter, check that nothing binds it by name; see Pitfalls.
 - **Keep public signatures source-compatible** unless the user asked for API changes. Modernize behind them: generics, try-with-resources, enums, and `BigDecimal`/`java.time` *internally*. Records are for new internal types.
 - **Fix real bugs even if behavior shifts**, such as a missing `hashCode`, swallowed exceptions, leaks, or `null` meaning "none". List each one.
 - **Offer contract changes as a follow-up with a migration path.** Examples: `double` → `BigDecimal` return types, a mutable class → record, `Date` → `Instant` in signatures. The usual path is a new method next to a `@Deprecated` old one.
@@ -115,6 +121,7 @@ Upgrade order and OpenRewrite recipes: `references/modern-java.md#upgrade`.
 **Reviewing.**
 - Order findings by severity: correctness and concurrency bugs first, then API and design, then a *short* modernization and style list. Short means one line per idiom from the Step 3 sweep, with a count and an example `file:line`, not one line per site. Short doesn't mean leaving idioms out.
 - For each finding give `file:line`, the concrete consequence (what breaks, for whom), and the fix. End with the minimum set to fix before merge.
+- Report unclear names like the idioms: one line with a count and an example `file:line`, not one line per variable.
 - Cite an Effective Java item (`EJ 11`) only where the reasoning is non-obvious; tagging every line is noise.
 - Don't rewrite the code unless asked, and don't nitpick what the formatter owns. The formatter owns where lines wrap. Whether a string is a `+` chain or a text block is your call, not the formatter's.
 
@@ -125,6 +132,7 @@ Upgrade order and OpenRewrite recipes: `references/modern-java.md#upgrade`.
 - [ ] Concurrent code: deadlines actually bound latency; check-then-act is atomic.
 - [ ] Refactors: public signatures unchanged unless asked, and every behavior change listed.
 - [ ] Refactor, modernize and review passes: grepped for every mechanical idiom in Step 3, then converted or reported each one. Converted strings are identical to the originals, and reformatted JSON/XML payloads parse to the same values.
+- [ ] Every local, lambda parameter and pattern binding says what it holds, apart from the short names Step 2 allows. No parameter that something binds by name was renamed without pinning its external name.
 
 ## References
 
