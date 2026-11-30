@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: descriptive-names
+expected_outcome: |
+  The project is on Java 21 and compiles with -parameters. OrderReport works but is full of
+  single-letter and placeholder names: lambda parameters (o, a, b, e, e1, e2), locals (m, l, t, res,
+  tmp), a loop variable (x) and method parameters (n, s, c, min). The agent renames them to say what
+  they hold, or replaces trivial lambdas with method references (Order::paid, BigDecimal::add,
+  Map.Entry::getKey). It notices that QueryBinder binds the /report handler's parameters to query keys
+  by name, so renaming c and min would break ?c=…&min=…. It pins the keys with @Param("c") and
+  @Param("min") before renaming, or leaves those two names alone and says why. It keeps the idiomatic
+  short names: the counted-loop index i and the caught exception e. The record components and every
+  public method name and return type are unchanged, and the grader fixture prints ALL OUTPUTS IDENTICAL.
+context:
+  scaffold_script: place-files.sh

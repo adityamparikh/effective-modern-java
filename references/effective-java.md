@@ -91,7 +91,7 @@ In reviews, cite an item as `EJ <n>` only where the reasoning is non-obvious and
 
 | # | Item | Status | Modern note |
 |---|---|---|---|
-| 42 | Lambdas over anonymous classes | Applies | Unnamed `_` (22+) for unused lambda parameters: `(_, v) -> v`. |
+| 42 | Lambdas over anonymous classes | Applies | Name each lambda parameter for what it holds (`order -> order.total()`, not `o -> o.total()`). Its type is inferred, so the name carries the meaning; a method reference (`Order::total`) carries it without one. Unnamed `_` (22+) for unused lambda parameters: `(_, value) -> value`. |
 | 45 | Use streams judiciously | Refined | `Stream.toList()` (16) replaces `collect(Collectors.toList())`; `mapMulti` (16) and **gatherers** (24: `windowFixed`, `windowSliding`, `fold`, `scan`, `mapConcurrent`) cover cases that used to force a loop. Still: loops for checked exceptions, early exits, multiple accumulators. |
 | 46 | Side-effect-free functions in streams | Applies | `forEach` is for terminal output, not computation. Use `toMap(k, v, merge)` — without a merge function duplicates throw `IllegalStateException`. `Collectors.teeing` (12) for two aggregates in one pass. |
 | 48 | Caution with parallel streams | Applies | For blocking I/O concurrency use virtual threads (or `Gatherers.mapConcurrent` on 24+), not `parallel()` — parallel streams share the common ForkJoinPool. |
@@ -122,7 +122,7 @@ In reviews, cite an item as `EJ <n>` only where the reasoning is non-obvious and
 | 64 | Refer to objects by interfaces | Refined | Use `SequencedCollection`/`SequencedMap`/`SequencedSet` (21) when encounter order is part of the contract — `List`, `Deque`, `LinkedHashSet` and `SortedSet` implement `SequencedCollection`; `LinkedHashMap` and `SortedMap` implement `SequencedMap`. |
 | 65 | Interfaces over reflection | Applies | Prefer `ServiceLoader`, method handles, or plain interfaces. Reflection breaks under strong encapsulation (JDK internals closed since 17) and native images. |
 | 66 | Native methods judiciously | Refined | JNI is superseded for new code by the Foreign Function & Memory API (final in 22, JEP 454); JNI use now emits warnings by default from 24 (JEP 472) unless enabled. |
-| 68 | Generally accepted naming conventions | Applies | Record components are named like fields (`amount`, not `getAmount`). Type parameters: `T`, `E`, `K`, `V`, `R`. |
+| 68 | Generally accepted naming conventions | Applies | Record components are named like fields (`amount`, not `getAmount`). Type parameters: `T`, `E`, `K`, `V`, `R`. Variables, lambda parameters and pattern bindings say what they hold (`paidOrders`, not `l` or `list`); only loop indexes, caught exceptions and domain coordinates stay one letter (SKILL.md, **Names**). |
 
 <a id="ch10"></a>
 ## Exceptions
@@ -189,8 +189,8 @@ record Rectangle(double width, double height) implements Shape {}
 
 static double area(Shape shape) {
     return switch (shape) {
-        case Circle(var r)            -> Math.PI * r * r;
-        case Rectangle(var w, var h)  -> w * h;
+        case Circle(var radius)                -> Math.PI * radius * radius;
+        case Rectangle(var width, var height)  -> width * height;
     };
 }
 ```
@@ -271,8 +271,8 @@ The prologue may not read `this` (no instance fields or methods), but it may ass
 ```java
 // BAD: fixed pool sized by guesswork, never shut down, blocking get() without timeout, one failure fails all
 ExecutorService pool = Executors.newFixedThreadPool(50);
-List<Future<Price>> futures = suppliers.stream().map(s -> pool.submit(() -> s.quote(sku))).toList();
-for (Future<Price> f : futures) prices.add(f.get());
+List<Future<Price>> futures = suppliers.stream().map(supplier -> pool.submit(() -> supplier.quote(sku))).toList();
+for (Future<Price> future : futures) prices.add(future.get());
 ```
 
 ```java
@@ -285,12 +285,12 @@ final class QuoteService implements AutoCloseable {
 
     List<Price> quotes(String sku, Duration timeout) throws InterruptedException {
         List<Callable<Price>> calls = suppliers.stream()
-                .<Callable<Price>>map(s -> () -> s.quote(sku))
+                .<Callable<Price>>map(supplier -> () -> supplier.quote(sku))
                 .toList();
         // invokeAll waits until all finish or the deadline passes, then cancels (interrupts) the rest
         List<Future<Price>> futures = executor.invokeAll(calls, timeout.toMillis(), TimeUnit.MILLISECONDS);
         return futures.stream()
-                .filter(f -> f.state() == Future.State.SUCCESS)    // Future.state(): Java 19+
+                .filter(future -> future.state() == Future.State.SUCCESS)    // Future.state(): Java 19+
                 .map(Future::resultNow)
                 .toList();
     }
@@ -315,4 +315,4 @@ The deadline bounds the **caller's** latency, not resource use. Cancelled calls 
 
 Also avoid looping `f.get(2, SECONDS)` over the futures one at a time. Each wait starts when the previous one ends, so N slow suppliers cost up to 2s × N, and the first timeout aborts the whole loop. Declaring `throws InterruptedException` (or catching it, calling `Thread.currentThread().interrupt()`, and translating) keeps interruption visible to the caller.
 
-Protect a rate-limited downstream with a `Semaphore`, not by shrinking a pool. On 24+, `stream.gather(Gatherers.mapConcurrent(10, s -> s.quote(sku)))` is a compact bounded alternative, but it has no per-element timeout and propagates the first failure, so wrap each call if you need skip-on-failure semantics.
+Protect a rate-limited downstream with a `Semaphore`, not by shrinking a pool. On 24+, `stream.gather(Gatherers.mapConcurrent(10, supplier -> supplier.quote(sku)))` is a compact bounded alternative, but it has no per-element timeout and propagates the first failure, so wrap each call if you need skip-on-failure semantics.

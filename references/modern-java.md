@@ -108,7 +108,7 @@ Use for **many concurrent blocking tasks** (HTTP calls, JDBC, file I/O). Not fas
 ```java
 try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
     List<Future<Quote>> futures = suppliers.stream()
-            .map(s -> executor.submit(() -> s.quote(sku)))
+            .map(supplier -> executor.submit(() -> supplier.quote(sku)))
             .toList();
     // collect results...
 }   // close() waits for submitted tasks: fine for batch jobs, risky for latency-bound calls
@@ -150,7 +150,7 @@ Use only where the binding is genuinely irrelevant. A swallowed exception named 
 List<List<Reading>> batches = readings.stream().gather(Gatherers.windowFixed(100)).toList();
 List<Double> movingAvg = prices.stream()
         .gather(Gatherers.windowSliding(3))
-        .map(w -> w.stream().mapToDouble(Double::doubleValue).average().orElseThrow())
+        .map(window -> window.stream().mapToDouble(Double::doubleValue).average().orElseThrow())
         .toList();
 List<Result> results = urls.stream()
         .gather(Gatherers.mapConcurrent(16, this::fetch))   // bounded concurrency on virtual threads, keeps order
@@ -235,6 +235,7 @@ This sweep belongs to **every** refactor, modernize or review pass, not only to 
 | String literals concatenated across lines (google-java-format puts the `+` at the start of the line) | `'^[[:space:]]*\+[[:space:]]*"'` and `'"[[:space:]]*\+[[:space:]]*$'` | Text block. This includes annotation attributes such as `@Operation(description = …)`, because text blocks are compile-time constants |
 | `instanceof` then a cast | `'instanceof [A-Z][[:alnum:]_.<>?]*\)'` | `instanceof T t` |
 | Statement `switch` | `'^[[:space:]]*case [^>]*:[[:space:]]*$'` | `switch` expression (no `default` over enums/sealed types you own) |
+| Single-letter or placeholder names (SKILL.md Step 2, **Names**) | `'[^[:alnum:]_.][a-z][[:space:]]*->'` (a one-letter lambda parameter), `'\([a-z][0-9]?,[[:space:]]*[a-z][0-9]?\)[[:space:]]*->'` (two of them), `'[[:alnum:]_>] [a-z][[:space:]]*[=:;,)]'` (a one-letter local, loop variable or parameter), then `git grep -nw` for each placeholder (`tmp`, `res`, `obj`, `val`, `data`). Skip the short names SKILL.md allows: `int i`, `catch (… e)`, `x`/`y` | A name for what the value holds, or a method reference. Pin a bound parameter's external name before renaming it (see SKILL.md Pitfalls) |
 | JSON/XML packed onto one line | `'\\"[A-Za-z_]+\\"[[:space:]]*:'` (escaped JSON keys), `'"<[a-z?]'` (XML in a literal); also read existing text blocks | An indented text block, when whitespace is insignificant to the consumer (see below) |
 | `Collectors.toList()` | `'Collectors\.toList\(\)'` | `toList()` when the result is never mutated |
 | Manual close in `finally` | `'finally[[:space:]]*\{'`, then read the block | try-with-resources |
